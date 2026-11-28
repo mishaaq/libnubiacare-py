@@ -132,7 +132,7 @@ class NubiaAuth:
 
     def _signed_parameters(self, parameters: Mapping[str, Any]) -> dict[str, str]:
         """Build a signed query signature for the API request."""
-        signed = {key: str(value) for key, value in parameters.items()}
+        signed = {key: _signature_value(value) for key, value in parameters.items()}
         signed["timestamp"] = str(time.time_ns() // 1_000_000)
         signed["nonce"] = secrets.token_hex(16)
         signed["appKey"] = self._app_key
@@ -224,6 +224,17 @@ class NubiaAuth:
             nonce, password.encode("utf-8"), None
         )
         return base64.b64encode(nonce + ciphertext).decode("ascii") + "\n"
+
+
+def _signature_value(value: Any) -> str:
+    """Convert a request value to the string form used by Nubia's signer."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, (int, float, str)):
+        return str(value)
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def _json_loads(payload: str) -> Any:

@@ -114,6 +114,54 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
             {"openid": "o", "accesstoken": "t"},
         )
 
+    async def test_signature_serializes_nested_json_body_values(self) -> None:
+        session = _FakeSession({"code": 0})
+        auth = _make_auth(session)
+        body = {
+            "deviceId": "device-1",
+            "rule": {
+                "interval": [
+                    {
+                        "intervalName": "am",
+                        "beginTime": "07:30",
+                        "endTime": "11:55",
+                        "status": 1,
+                    },
+                    {"intervalName": "pm", "status": 2},
+                ],
+                "week": "1000000",
+            },
+            "type": 6,
+            "token": "access-token",
+        }
+        with (
+            patch("nubia_care.auth.time.time_ns", return_value=1_000_000),
+            patch("nubia_care.auth.secrets.token_hex", return_value="a" * 32),
+        ):
+            await auth.async_request(
+                "POST",
+                "api/device/save/systemconfig",
+                auth_token="access-token",
+                json_body=body,
+            )
+
+        assert session.request_kwargs is not None
+        self.assertEqual(json.loads(session.request_kwargs["data"]), body)
+        signed = {
+            **body,
+            "rule": json.dumps(
+                body["rule"], ensure_ascii=False, separators=(",", ":")
+            ),
+            "timestamp": "1",
+            "nonce": "a" * 32,
+            "appKey": "U7yJRy5eO0DKTlNVrnx4z5ICm5y16a4S",
+        }
+        preimage = "".join(f"{key}={signed[key]}&" for key in sorted(signed))
+        expected = hashlib.sha256(
+            (preimage + "fR1gX2AEiYxflz8sVsLFzfwTOfk8NzBu").encode()
+        ).hexdigest()
+        self.assertEqual(session.request_kwargs["params"]["sign"], expected)
+
     async def test_rejected_login_raises_authentication_error(self) -> None:
         session = _FakeSession({"code": 1001, "msg": "Invalid credentials"})
         auth = _make_auth(session)
