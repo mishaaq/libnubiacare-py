@@ -280,6 +280,38 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(err.exception.max_length, 64)
         self.assertEqual(auth.calls, [])
 
+    async def test_save_device_location_refresh_mode_uses_system_config_endpoint(self) -> None:
+        auth = _Auth()
+        api = NubiaAPI(auth)  # type: ignore[arg-type]
+        session = NubiaSession(openid="open-id", accesstoken="token")
+
+        await api.async_save_device_location_refresh_mode(session, "device-1", 3)
+
+        self.assertEqual(auth.calls[0][0], "POST")
+        self.assertEqual(auth.calls[0][1], "api/device/save/systemconfig")
+        self.assertEqual(
+            auth.calls[0][2]["json_body"],
+            {
+                "deviceId": "device-1",
+                "mode": 3,
+                "type": 1,
+                "token": "token",
+            },
+        )
+        self.assertEqual(auth.calls[0][2]["auth_token"], "token")
+
+    async def test_save_device_location_mode_rejects_invalid_modes(self) -> None:
+        auth = _Auth()
+        api = NubiaAPI(auth)  # type: ignore[arg-type]
+        session = NubiaSession(openid="open-id", accesstoken="token")
+
+        for mode in (True, 0, 4, "3"):
+            with self.subTest(mode=mode):
+                with self.assertRaises(ValueError):
+                    await api.async_save_device_location_refresh_mode(session, "device-1", mode)  # type: ignore[arg-type]
+
+        self.assertEqual(auth.calls, [])
+
     async def test_install_device_firmware_uses_system_config_endpoint(self) -> None:
         auth = _Auth()
         api = NubiaAPI(auth)  # type: ignore[arg-type]

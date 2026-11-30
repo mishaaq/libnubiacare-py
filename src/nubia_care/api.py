@@ -172,6 +172,30 @@ class NubiaAPI:
             },
         )
 
+    async def async_save_device_location_refresh_mode(
+        self,
+        session: NubiaSession,
+        device_id: str,
+        mode: int,
+    ) -> None:
+        """Save the device's positioning mode."""
+        if isinstance(mode, bool) or not isinstance(mode, int):
+            raise ValueError("location mode must be an integer")
+        if mode not in (1, 2, 3):
+            raise ValueError("location mode must be 1, 2, or 3")
+
+        await self._auth.async_request(
+            "POST",
+            "api/device/save/systemconfig",
+            auth_token=session.accesstoken,
+            json_body={
+                "deviceId": device_id,
+                "mode": mode,
+                "type": 1,
+                "token": session.accesstoken,
+            },
+        )
+
     async def async_save_device_focus_schedule(
         self,
         session: NubiaSession,

@@ -41,6 +41,8 @@ async def main() -> None:
             config = await api.async_get_device_configuration(credentials, device.id)
             print(config.call_whitelist, config.focus_schedule)
 
+            await api.async_save_device_location_mode(credentials, device.id, 3)
+
         # Store credentials.to_dict() in the application's own config entry
         # or credential store. The library does not retain login credentials.
 
@@ -64,6 +66,9 @@ restrictions, positioning mode, focus schedule, automatic power times, and
 SMS/location/battery/sports/app permissions. Settings represented by API values
 `1` and `2` are exposed as `True` and `False`; unavailable or unrecognized
 values are `None`. The original response remains available as `raw_data`.
+Use `NubiaAPI.async_save_device_location_refresh_mode(session, device_id, mode)` to
+change a device's positioning mode. `mode` must be `1`, `2`, or `3`; other
+integer values, booleans, and non-integers raise `ValueError`.
 Use `NubiaAPI.async_save_device_focus_schedule(session, device_id, rule)` to
 save one focus-mode schedule rule. Pass a `NubiaFocusScheduleRule` containing
 `NubiaFocusScheduleInterval` entries and a `NubiaWeekMask` for `week` (for
