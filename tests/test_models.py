@@ -107,6 +107,54 @@ class NubiaDeviceTests(unittest.TestCase):
 
         self.assertEqual(device.permissions, ())
 
+    def test_location_refresh_modes_maps_modes_to_intervals_and_models(self) -> None:
+        device = NubiaDevice(
+            {
+                "imei": "device-1",
+                "location_interval1": 60,
+                "location_interval2": 10,
+                "location_interval3": 5,
+                "location_model1": "省电模式",
+                "location_model2": "普通模式",
+                "location_model3": "精准模式",
+            }
+        )
+
+        self.assertEqual(
+            device.location_refresh_modes,
+            {
+                1: {"interval": 60, "model_name": "省电模式"},
+                2: {"interval": 10, "model_name": "普通模式"},
+                3: {"interval": 5, "model_name": "精准模式"},
+            },
+        )
+
+    def test_location_refresh_modes_ignores_missing_and_invalid_values(self) -> None:
+        device = NubiaDevice(
+            {
+                "imei": "device-1",
+                "location_interval1": None,
+                "location_interval2": True,
+                "location_interval3": "5",
+                "location_model1": "省电模式",
+                "location_model2": "普通模式",
+                "location_model3": "精准模式",
+            }
+        )
+
+        self.assertEqual(device.location_refresh_modes, {})
+
+    def test_location_refresh_modes_requires_a_location_model_name(self) -> None:
+        device = NubiaDevice(
+            {
+                "imei": "device-1",
+                "location_interval1": 60,
+                "location_model1": None,
+            }
+        )
+
+        self.assertEqual(device.location_refresh_modes, {})
+
 
 class NubiaWeekMaskTests(unittest.TestCase):
     def test_accepts_seven_binary_digits(self) -> None:

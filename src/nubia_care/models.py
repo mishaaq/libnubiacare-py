@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 
 _FEATURE_PREFIX = "support_"
@@ -159,6 +159,13 @@ class DeviceLocation:
         return NubiaLocation(location)
 
 
+class LocationRefreshMode(TypedDict):
+    """Location refresh mode interval and model name."""
+
+    interval: int
+    model_name: str
+
+
 @dataclass(frozen=True, slots=True)
 class NubiaDevice(DeviceImei, DeviceModel, DeviceBattery, DeviceLocation):
     """A watch or other device returned by the related-device endpoint."""
@@ -201,6 +208,26 @@ class NubiaDevice(DeviceImei, DeviceModel, DeviceBattery, DeviceLocation):
             for permission in value.split(",")
             if permission.strip()
         )
+
+    @property
+    def location_refresh_modes(self) -> dict[int, LocationRefreshMode]:
+        """Return update interval in minutes and model name by location mode."""
+        configs: dict[int, LocationRefreshMode] = {}
+        for mode in range(1, 4):
+            interval = self.raw_data.get(f"location_interval{mode}")
+            model_name = self.raw_data.get(f"location_model{mode}")
+            if (
+                isinstance(interval, bool)
+                or not isinstance(interval, int)
+                or not isinstance(model_name, str)
+                or not model_name
+            ):
+                continue
+            configs[mode] = {
+                "interval": interval,
+                "model_name": model_name,
+            }
+        return configs
 
 
 @dataclass(frozen=True, slots=True)

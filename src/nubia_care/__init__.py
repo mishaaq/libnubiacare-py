@@ -17,6 +17,7 @@ from .models import (
     DeviceImei,
     DeviceLocation,
     DeviceModel,
+    LocationRefreshMode,
     NubiaDevice,
     NubiaDeviceConfiguration,
     NubiaDeviceState,
@@ -54,4 +55,5 @@ __all__ = [
     "DeviceImei",
     "DeviceLocation",
     "DeviceModel",
+    "LocationRefreshMode",
 ]
