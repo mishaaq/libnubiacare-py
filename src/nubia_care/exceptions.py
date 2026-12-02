@@ -21,8 +21,16 @@ class NubiaApiError(NubiaError):
         self.status = status
 
 
+class NubiaTokenExpiredError(NubiaApiError):
+    """The API rejected the access token and requires a new login."""
+
+
 class NubiaDeviceNotFoundError(NubiaApiError):
     """The requested device is not associated with the account."""
+
+
+class NubiaDeviceOfflineError(NubiaApiError):
+    """The device is offline and cannot process the requested operation."""
 
 
 class NubiaProtocolError(NubiaError):

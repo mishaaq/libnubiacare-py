@@ -28,11 +28,15 @@ from .exceptions import (
     NubiaApiError,
     NubiaAuthenticationError,
     NubiaConnectionError,
+    NubiaDeviceOfflineError,
     NubiaProtocolError,
+    NubiaTokenExpiredError,
 )
 from .models import NubiaSession
 
 _AUTH_QUERY_KEYS = ("sign", "timestamp", "nonce", "appKey")
+_DEVICE_OFFLINE_CODE = 1153
+_TOKEN_EXPIRED_CODE = 1002
 
 
 class NubiaAuth:
@@ -125,9 +129,12 @@ class NubiaAuth:
             headers=request_headers,
         )
         if "code" in payload and payload["code"] != 0:
-            raise NubiaApiError(
-                str(payload.get("msg") or "Nubia Care API request failed")
-            )
+            message = str(payload.get("msg") or "Nubia Care API request failed")
+            if payload["code"] == _TOKEN_EXPIRED_CODE:
+                raise NubiaTokenExpiredError("Token expired")
+            if payload["code"] == _DEVICE_OFFLINE_CODE:
+                raise NubiaDeviceOfflineError("Device is offline")
+            raise NubiaApiError(message)
         return payload
 
     def _signed_parameters(self, parameters: Mapping[str, Any]) -> dict[str, str]:

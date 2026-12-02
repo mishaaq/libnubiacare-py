@@ -13,7 +13,13 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from nubia_care import NubiaAuth, NubiaAuthenticationError, NubiaSession
+from nubia_care import (
+    NubiaAuth,
+    NubiaAuthenticationError,
+    NubiaDeviceOfflineError,
+    NubiaSession,
+    NubiaTokenExpiredError,
+)
 
 
 class _FakeResponse:
@@ -168,6 +174,20 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaisesRegex(NubiaAuthenticationError, "Invalid credentials"):
             await auth.async_login("user", "wrong-password")
+
+    async def test_invalid_token_response_raises_token_expired_error(self) -> None:
+        session = _FakeSession({"code": 1002, "msg": "Unexpected server message"})
+        auth = _make_auth(session)
+
+        with self.assertRaisesRegex(NubiaTokenExpiredError, "Token expired"):
+            await auth.async_request("GET", "api/device/example")
+
+    async def test_offline_code_raises_device_offline_error(self) -> None:
+        session = _FakeSession({"code": 1153, "msg": "Unexpected server message"})
+        auth = _make_auth(session)
+
+        with self.assertRaisesRegex(NubiaDeviceOfflineError, "Device is offline"):
+            await auth.async_request("GET", "api/device/example")
 
     async def test_generic_post_sends_session_token_in_header(self) -> None:
         http_session = _FakeSession({"code": 0})
