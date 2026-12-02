@@ -23,6 +23,7 @@ from nubia_care import (  # noqa: E402
     NubiaDeviceConfiguration,
     NubiaDeviceState,
     NubiaError,
+    NubiaSportDaily,
 )
 
 
@@ -30,6 +31,7 @@ def format_device_summary(
     related_device: NubiaDevice,
     details: NubiaDeviceState,
     configuration: NubiaDeviceConfiguration,
+    sport_daily: list[NubiaSportDaily],
 ) -> dict[str, Any]:
     """Combine related-device properties, details, and configuration."""
     properties = {**related_device.raw_data, **details.raw_data}
@@ -56,6 +58,9 @@ def format_device_summary(
             "sports_switch": configuration.sports_switch,
             "app_switch": configuration.app_switch,
         },
+        "sport_daily": _json_compatible(
+            [entry.raw_data for entry in sport_daily]
+        ),
     }
 
 
@@ -90,9 +95,14 @@ async def _async_run(login_name: str, password: str) -> None:
             configuration = await api.async_get_device_configuration(
                 account_session, device_id
             )
+            sport_daily = await api.async_get_device_sport_daily(
+                account_session, device_id
+            )
             print(
                 json.dumps(
-                    format_device_summary(related_device, details, configuration),
+                    format_device_summary(
+                        related_device, details, configuration, sport_daily
+                    ),
                     ensure_ascii=False,
                     indent=2,
                 )

@@ -17,6 +17,7 @@ from .models import (
     NubiaDeviceState,
     NubiaFirmware,
     NubiaFocusScheduleRule,
+    NubiaSportDaily,
     NubiaSentMessage,
     NubiaSession,
 )
@@ -102,6 +103,39 @@ class NubiaAPI:
                 "device configuration response is missing its data object"
             )
         return NubiaDeviceConfiguration(data)
+
+    async def async_get_device_sport_daily(
+        self,
+        session: NubiaSession,
+        device_id: str,
+        *,
+        time_zone: int = 0,
+        timezone_str: str = "GMT",
+    ) -> list[NubiaSportDaily]:
+        """Return hourly sport totals for the device's current day."""
+        payload = await self._auth.async_request(
+            "POST",
+            "api/sport/query/daily",
+            auth_token=session.accesstoken,
+            json_body={
+                "deviceId": device_id,
+                "timeZone": time_zone,
+                "timezoneStr": timezone_str,
+                "token": session.accesstoken,
+            },
+        )
+        data = payload.get("data")
+        if not isinstance(data, list):
+            raise NubiaProtocolError("daily sport response data is not a list")
+
+        entries: list[NubiaSportDaily] = []
+        for entry in data:
+            if not isinstance(entry, Mapping):
+                raise NubiaProtocolError(
+                    "daily sport response contains an invalid entry"
+                )
+            entries.append(NubiaSportDaily(entry))
+        return entries
 
     async def async_request_last_location(
         self, session: NubiaSession, device_id: str

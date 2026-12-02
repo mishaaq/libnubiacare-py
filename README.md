@@ -41,6 +41,12 @@ async def main() -> None:
             config = await api.async_get_device_configuration(credentials, device.id)
             print(config.call_whitelist, config.focus_schedule)
 
+            sport_hours = await api.async_get_device_sport_daily(
+                credentials, device.id
+            )
+            for hour in sport_hours:
+                print(hour.day, hour.hour, hour.step, hour.distance)
+
             await api.async_save_device_location_mode(credentials, device.id, 3)
 
         # Store credentials.to_dict() in the application's own config entry
@@ -66,6 +72,12 @@ restrictions, positioning mode, focus schedule, automatic power times, and
 SMS/location/battery/sports/app permissions. Settings represented by API values
 `1` and `2` are exposed as `True` and `False`; unavailable or unrecognized
 values are `None`. The original response remains available as `raw_data`.
+`NubiaAPI.async_get_device_sport_daily(session, device_id)` returns hourly
+activity rows as `NubiaSportDaily` models. Each row exposes `day`, `hour`,
+`step`, `distance`, `calorie`, and the cumulative `total_step`,
+`total_distance`, and `total_calorie` values; the original row is available as
+`raw_data`. The request defaults to `time_zone=0` and `timezone_str="GMT"`,
+which can be overridden with keyword arguments.
 Use `NubiaAPI.async_save_device_location_refresh_mode(session, device_id, mode)` to
 change a device's positioning mode. `mode` must be `1`, `2`, or `3`; other
 integer values, booleans, and non-integers raise `ValueError`.
@@ -106,7 +118,7 @@ PYTHONPATH=src .venv/bin/python scripts/nubia_care_cli.py
 
 The script prompts for a Nubia Care login and password, then prints a JSON
 summary for each related device, including the latest device metadata,
-location, and current configuration. It is intended for local validation and
+location, sport query, and current configuration. It is intended for local validation and
 troubleshooting, and it is not part of the installed library API.
 
 ## Development

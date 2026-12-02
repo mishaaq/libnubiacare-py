@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
 
@@ -413,6 +414,54 @@ class NubiaFirmware:
 
 
 @dataclass(frozen=True, slots=True)
+class NubiaSportDaily:
+    """Hourly activity totals reported for a device's daily sport query."""
+
+    raw_data: Mapping[str, Any]
+
+    @property
+    def day(self) -> str | None:
+        """Return the date for this hourly record."""
+        value = self.raw_data.get("day")
+        return value if isinstance(value, str) else None
+
+    @property
+    def hour(self) -> int | None:
+        """Return the hour represented by this record."""
+        return _optional_int(self.raw_data.get("hour"))
+
+    @property
+    def step(self) -> int | None:
+        """Return steps recorded during this hour."""
+        return _optional_int(self.raw_data.get("step"))
+
+    @property
+    def distance(self) -> int | Decimal | None:
+        """Return distance recorded during this hour."""
+        return _optional_number(self.raw_data.get("distance"))
+
+    @property
+    def calorie(self) -> int | Decimal | None:
+        """Return calories recorded during this hour."""
+        return _optional_number(self.raw_data.get("calorie"))
+
+    @property
+    def total_step(self) -> int | None:
+        """Return the cumulative daily step count at this hour."""
+        return _optional_int(self.raw_data.get("totalStep"))
+
+    @property
+    def total_distance(self) -> int | Decimal | None:
+        """Return the cumulative daily distance at this hour."""
+        return _optional_number(self.raw_data.get("totalDistance"))
+
+    @property
+    def total_calorie(self) -> int | Decimal | None:
+        """Return the cumulative daily calories at this hour."""
+        return _optional_number(self.raw_data.get("totalCalorie"))
+
+
+@dataclass(frozen=True, slots=True)
 class NubiaSentMessage:
     """A message created for a Nubia Care device."""
 
@@ -438,3 +487,15 @@ def _configuration_flag(data: Mapping[str, Any], key: str) -> bool | None:
     if value == 2:
         return False
     return None
+
+
+def _optional_int(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _optional_number(value: Any) -> int | Decimal | None:
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
+        return None
+    return value

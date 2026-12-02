@@ -29,6 +29,7 @@ from .models import (
     NubiaLocation,
     NubiaSentMessage,
     NubiaSession,
+    NubiaSportDaily,
     NubiaWeekMask,
 )
 
@@ -56,6 +57,7 @@ __all__ = [
     "NubiaLocation",
     "NubiaMessageTooLongError",
     "NubiaProtocolError",
+    "NubiaSportDaily",
     "NubiaSentMessage",
     "NubiaSession",
     "NubiaTokenExpiredError",

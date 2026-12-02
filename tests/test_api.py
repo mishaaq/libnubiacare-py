@@ -18,6 +18,7 @@ from nubia_care import (
     NubiaSentMessage,
     NubiaSession,
     NubiaWeekMask,
+    NubiaSportDaily,
 )
 
 
@@ -45,6 +46,21 @@ class _Auth:
                 "sportsSwitch": 1,
                 "appSwitch": 2,
             },
+        }
+        self.sport_daily_response: dict[str, object] = {
+            "code": 0,
+            "data": [
+                {
+                    "day": "20261107",
+                    "hour": 16,
+                    "step": 1357,
+                    "distance": Decimal("0.49"),
+                    "calorie": Decimal("10.83"),
+                    "totalStep": 2938,
+                    "totalDistance": Decimal("1.06"),
+                    "totalCalorie": Decimal("23.46"),
+                }
+            ],
         }
 
     async def async_request(
@@ -81,6 +97,8 @@ class _Auth:
             }
         if path == "api/device/query/systemconfig":
             return self.configuration_response
+        if path == "api/sport/query/daily":
+            return self.sport_daily_response
         if path.startswith("getway/single/"):
             return self.message_response
         if path.startswith("getway/devices/"):
@@ -169,6 +187,49 @@ class APITests(unittest.IsolatedAsyncioTestCase):
             "device configuration response is missing its data object",
         ):
             await api.async_get_device_configuration(
+                NubiaSession(openid="open-id", accesstoken="token"),
+                "device-1",
+            )
+
+    async def test_get_device_sport_daily_returns_hourly_rows(self) -> None:
+        auth = _Auth()
+        api = NubiaAPI(auth)  # type: ignore[arg-type]
+        session = NubiaSession(openid="open-id", accesstoken="token")
+
+        entries = await api.async_get_device_sport_daily(session, "device-1")
+
+        self.assertEqual(len(entries), 1)
+        self.assertIsInstance(entries[0], NubiaSportDaily)
+        self.assertEqual(entries[0].day, "20261107")
+        self.assertEqual(entries[0].hour, 16)
+        self.assertEqual(entries[0].step, 1357)
+        self.assertEqual(entries[0].distance, Decimal("0.49"))
+        self.assertEqual(entries[0].calorie, Decimal("10.83"))
+        self.assertEqual(entries[0].total_step, 2938)
+        self.assertEqual(entries[0].total_distance, Decimal("1.06"))
+        self.assertEqual(entries[0].total_calorie, Decimal("23.46"))
+        self.assertEqual(auth.calls[0][0], "POST")
+        self.assertEqual(auth.calls[0][1], "api/sport/query/daily")
+        self.assertEqual(
+            auth.calls[0][2]["json_body"],
+            {
+                "deviceId": "device-1",
+                "timeZone": 0,
+                "timezoneStr": "GMT",
+                "token": "token",
+            },
+        )
+        self.assertEqual(auth.calls[0][2]["auth_token"], "token")
+
+    async def test_get_device_sport_daily_rejects_non_list_data(self) -> None:
+        auth = _Auth()
+        auth.sport_daily_response = {"code": 0, "data": None}
+        api = NubiaAPI(auth)  # type: ignore[arg-type]
+
+        with self.assertRaisesRegex(
+            NubiaProtocolError, "daily sport response data is not a list"
+        ):
+            await api.async_get_device_sport_daily(
                 NubiaSession(openid="open-id", accesstoken="token"),
                 "device-1",
             )
