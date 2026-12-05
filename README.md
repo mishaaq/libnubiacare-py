@@ -148,20 +148,25 @@ troubleshooting, and it is not part of the installed library API.
 
 ## Development
 
-Create and activate a virtual environment, then install the project in editable
-mode from the repository root. This installs the dependencies and makes the
-`src/nubia_care` package importable without setting `PYTHONPATH`:
+Create and activate a virtual environment, then install the project and its
+development tools in editable mode from the repository root:
 
 ```console
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -e . -r requirements_dev.txt
 ```
 
 Run the test suite:
 
 ```console
 python -m unittest discover -s tests
+```
+
+Run Ruff formatting and lint checks:
+
+```console
+./scripts/lint
 ```
 
 Releases are published to PyPI from GitHub Releases.

@@ -19,9 +19,9 @@ from .models import (
     NubiaDeviceState,
     NubiaFirmware,
     NubiaFocusScheduleRule,
-    NubiaSportDaily,
     NubiaSentMessage,
     NubiaSession,
+    NubiaSportDaily,
 )
 
 _MAX_MESSAGE_LENGTH = 64
@@ -59,9 +59,9 @@ class NubiaAPI:
                 raise NubiaProtocolError(
                     "related-device entry in chatGroupDevices is missing imei"
                 )
-            if (entry.get("model") == "EW2301"):
+            if entry.get("model") == "EW2301":
                 devices.append(NubiaDeviceEW2301(entry))
-            elif (entry.get("model") == "EW2406"):
+            elif entry.get("model") == "EW2406":
                 devices.append(NubiaDeviceEW2406(entry))
             else:
                 devices.append(NubiaDevice(entry))

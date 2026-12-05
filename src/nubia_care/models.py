@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
-
 _FEATURE_PREFIX = "support_"
 _LOCATION_MODEL_NAMES = {
     "省电模式": "power_saving",
@@ -87,7 +86,11 @@ class DeviceFeatures:
         prefix. Raises ``KeyError`` when the API did not report that feature.
         """
         candidate = feature.removeprefix(_FEATURE_PREFIX)
-        lookup = feature if feature.startswith(_FEATURE_PREFIX) else f"{_FEATURE_PREFIX}{candidate}"
+        lookup = (
+            feature
+            if feature.startswith(_FEATURE_PREFIX)
+            else f"{_FEATURE_PREFIX}{candidate}"
+        )
         if lookup not in self.raw_data and candidate not in self.raw_data:
             raise KeyError(f"unknown device feature: {feature}")
         value = self.raw_data.get(lookup)
@@ -210,9 +213,7 @@ class NubiaDevice(DeviceImei, DeviceModel, DeviceBattery, DeviceLocation):
         if not isinstance(value, str) or not value:
             return ()
         return tuple(
-            permission.strip()
-            for permission in value.split(",")
-            if permission.strip()
+            permission.strip() for permission in value.split(",") if permission.strip()
         )
 
     @property

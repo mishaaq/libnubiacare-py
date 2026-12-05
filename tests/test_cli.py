@@ -6,13 +6,13 @@ import json
 import unittest
 from decimal import Decimal
 
-from scripts.nubia_care_cli import format_device_summary
 from nubia_care.models import (
     NubiaDevice,
     NubiaDeviceConfiguration,
     NubiaDeviceState,
     NubiaSportDaily,
 )
+from scripts.nubia_care_cli import format_device_summary
 
 
 class CLITests(unittest.TestCase):
@@ -70,9 +70,7 @@ class CLITests(unittest.TestCase):
             )
         ]
 
-        summary = format_device_summary(
-            related, details, configuration, sport_daily
-        )
+        summary = format_device_summary(related, details, configuration, sport_daily)
 
         self.assertEqual(summary["id"], "device-1")
         self.assertEqual(summary["properties"]["onlineStatus"], 1)
@@ -143,9 +141,7 @@ class CLITests(unittest.TestCase):
         )
         configuration = NubiaDeviceConfiguration({})
 
-        encoded = json.dumps(
-            format_device_summary(related, details, configuration, [])
-        )
+        encoded = json.dumps(format_device_summary(related, details, configuration, []))
         decoded = json.loads(encoded)
 
         self.assertEqual(decoded["location"]["lat"], str(latitude))

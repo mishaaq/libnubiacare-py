@@ -16,7 +16,7 @@ import aiohttp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from nubia_care import (  # noqa: E402
+from nubia_care import (
     NubiaAPI,
     NubiaAuth,
     NubiaDevice,
@@ -58,9 +58,7 @@ def format_device_summary(
             "sports_switch": configuration.sports_switch,
             "app_switch": configuration.app_switch,
         },
-        "sport_daily": _json_compatible(
-            [entry.raw_data for entry in sport_daily]
-        ),
+        "sport_daily": _json_compatible([entry.raw_data for entry in sport_daily]),
     }
 
 

@@ -1,0 +1,9 @@
+# Based on the Home Assistant Ruff configuration.
+
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
+
+[lint.pyupgrade]
+keep-runtime-typing = true

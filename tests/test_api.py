@@ -17,8 +17,8 @@ from nubia_care import (
     NubiaProtocolError,
     NubiaSentMessage,
     NubiaSession,
-    NubiaWeekMask,
     NubiaSportDaily,
+    NubiaWeekMask,
 )
 from nubia_care.models import NubiaDeviceEW2301, NubiaDeviceEW2406
 
@@ -350,14 +350,17 @@ class APITests(unittest.IsolatedAsyncioTestCase):
             content,
         )
 
-        self.assertEqual(auth.calls[0][2]["json_body"], {
-            "accesstoken": "token",
-            "content": content,
-            "duration": 0.0,
-            "openid": "open-id",
-            "type": 1,
-            "token": "token",
-        })
+        self.assertEqual(
+            auth.calls[0][2]["json_body"],
+            {
+                "accesstoken": "token",
+                "content": content,
+                "duration": 0.0,
+                "openid": "open-id",
+                "type": 1,
+                "token": "token",
+            },
+        )
 
     async def test_send_text_message_rejects_more_than_64_utf16_code_units(
         self,
@@ -376,7 +379,9 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(err.exception.max_length, 64)
         self.assertEqual(auth.calls, [])
 
-    async def test_save_device_location_refresh_mode_uses_system_config_endpoint(self) -> None:
+    async def test_save_device_location_refresh_mode_uses_system_config_endpoint(
+        self,
+    ) -> None:
         auth = _Auth()
         api = NubiaAPI(auth)  # type: ignore[arg-type]
         session = NubiaSession(openid="open-id", accesstoken="token")
@@ -402,9 +407,10 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         session = NubiaSession(openid="open-id", accesstoken="token")
 
         for mode in (True, 0, 4, "3"):
-            with self.subTest(mode=mode):
-                with self.assertRaises(ValueError):
-                    await api.async_save_device_location_refresh_mode(session, "device-1", mode)  # type: ignore[arg-type]
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                await api.async_save_device_location_refresh_mode(
+                    session, "device-1", mode
+                )  # type: ignore[arg-type]
 
         self.assertEqual(auth.calls, [])
 

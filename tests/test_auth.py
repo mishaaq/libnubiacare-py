@@ -8,8 +8,8 @@ import json
 import unittest
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import parse_qs
 from unittest.mock import patch
+from urllib.parse import parse_qs
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -155,9 +155,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(session.request_kwargs["data"]), body)
         signed = {
             **body,
-            "rule": json.dumps(
-                body["rule"], ensure_ascii=False, separators=(",", ":")
-            ),
+            "rule": json.dumps(body["rule"], ensure_ascii=False, separators=(",", ":")),
             "timestamp": "1",
             "nonce": "a" * 32,
             "appKey": "U7yJRy5eO0DKTlNVrnx4z5ICm5y16a4S",

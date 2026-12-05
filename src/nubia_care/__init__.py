@@ -57,9 +57,9 @@ __all__ = [
     "NubiaLocation",
     "NubiaMessageTooLongError",
     "NubiaProtocolError",
-    "NubiaSportDaily",
     "NubiaSentMessage",
     "NubiaSession",
+    "NubiaSportDaily",
     "NubiaTokenExpiredError",
     "NubiaWeekMask",
 ]
