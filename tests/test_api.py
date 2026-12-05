@@ -20,6 +20,7 @@ from nubia_care import (
     NubiaWeekMask,
     NubiaSportDaily,
 )
+from nubia_care.models import NubiaDeviceEW2301, NubiaDeviceEW2406
 
 
 class _Auth:
@@ -60,6 +61,13 @@ class _Auth:
                     "totalDistance": Decimal("1.06"),
                     "totalCalorie": Decimal("23.46"),
                 }
+            ],
+        }
+        self.related_devices_response: dict[str, object] = {
+            "code": 0,
+            "chatGroupDevices": [
+                {"imei": "device-1", "name": "Watch"},
+                {"imei": "device-2", "name": "Shared"},
             ],
         }
 
@@ -112,13 +120,7 @@ class _Auth:
                     "timestamp": 123,
                 },
             }
-        return {
-            "code": 0,
-            "chatGroupDevices": [
-                {"imei": "device-1", "name": "Watch"},
-                {"imei": "device-2", "name": "Shared"},
-            ],
-        }
+        return self.related_devices_response
 
 
 class APITests(unittest.IsolatedAsyncioTestCase):
@@ -131,6 +133,39 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([device.imei for device in devices], ["device-1", "device-2"])
         self.assertEqual([device.id for device in devices], ["device-1", "device-2"])
         self.assertEqual(devices[0].name, "Watch")
+
+    async def test_reversed_location_modes_for_ew2301_and_ew2406(self) -> None:
+        auth = _Auth()
+        raw_profiles = {
+            "location_interval1": 60,
+            "location_interval2": 10,
+            "location_interval3": 5,
+            "location_model1": "省电模式",
+            "location_model2": "普通模式",
+            "location_model3": "精准模式",
+        }
+        auth.related_devices_response = {
+            "code": 0,
+            "chatGroupDevices": [
+                {"imei": "ew2301", "model": "EW2301", **raw_profiles},
+                {"imei": "ew2406", "model": "EW2406", **raw_profiles},
+            ],
+        }
+        api = NubiaAPI(auth)  # type: ignore[arg-type]
+
+        devices = await api.async_get_devices(
+            NubiaSession(openid="open-id", accesstoken="token")
+        )
+
+        expected_modes = {
+            1: {"interval": 5, "model_name": "Precise"},
+            2: {"interval": 10, "model_name": "Standard"},
+            3: {"interval": 60, "model_name": "Power saving"},
+        }
+        self.assertIsInstance(devices[0], NubiaDeviceEW2301)
+        self.assertIsInstance(devices[1], NubiaDeviceEW2406)
+        self.assertEqual(devices[0].location_refresh_modes, expected_modes)
+        self.assertEqual(devices[1].location_refresh_modes, expected_modes)
 
     async def test_get_device_queries_by_device_id(self) -> None:
         auth = _Auth()

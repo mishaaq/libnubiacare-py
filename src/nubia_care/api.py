@@ -14,6 +14,8 @@ from .exceptions import (
 from .models import (
     NubiaDevice,
     NubiaDeviceConfiguration,
+    NubiaDeviceEW2301,
+    NubiaDeviceEW2406,
     NubiaDeviceState,
     NubiaFirmware,
     NubiaFocusScheduleRule,
@@ -57,7 +59,12 @@ class NubiaAPI:
                 raise NubiaProtocolError(
                     "related-device entry in chatGroupDevices is missing imei"
                 )
-            devices.append(NubiaDevice(entry))
+            if (entry.get("model") == "EW2301"):
+                devices.append(NubiaDeviceEW2301(entry))
+            elif (entry.get("model") == "EW2406"):
+                devices.append(NubiaDeviceEW2406(entry))
+            else:
+                devices.append(NubiaDevice(entry))
         return devices
 
     async def async_get_device(

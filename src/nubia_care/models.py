@@ -9,6 +9,11 @@ from typing import Any, Literal, TypedDict
 
 
 _FEATURE_PREFIX = "support_"
+_LOCATION_MODEL_NAMES = {
+    "省电模式": "Power saving",
+    "普通模式": "Standard",
+    "精准模式": "Precise",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,9 +231,28 @@ class NubiaDevice(DeviceImei, DeviceModel, DeviceBattery, DeviceLocation):
                 continue
             configs[mode] = {
                 "interval": interval,
-                "model_name": model_name,
+                "model_name": _LOCATION_MODEL_NAMES.get(model_name, model_name),
             }
         return configs
+
+
+class _ReversedLocationRefreshModes:
+    """Overlay for models whose API mode enum reverses profile order."""
+
+    __slots__ = ()
+
+    @property
+    def location_refresh_modes(self) -> dict[int, LocationRefreshMode]:
+        configs = super().location_refresh_modes  # type: ignore[attr-defined]
+        return {4 - mode: config for mode, config in configs.items()}
+
+
+class NubiaDeviceEW2301(_ReversedLocationRefreshModes, NubiaDevice):
+    """EW2301 device with API-aligned location refresh modes."""
+
+
+class NubiaDeviceEW2406(_ReversedLocationRefreshModes, NubiaDevice):
+    """EW2406 device with API-aligned location refresh modes."""
 
 
 @dataclass(frozen=True, slots=True)
