@@ -123,9 +123,9 @@ class NubiaDeviceTests(unittest.TestCase):
         self.assertEqual(
             device.location_refresh_modes,
             {
-                1: {"interval": 60, "model_name": "Power saving"},
-                2: {"interval": 10, "model_name": "Standard"},
-                3: {"interval": 5, "model_name": "Precise"},
+                1: {"interval": 60, "model_name": "power_saving"},
+                2: {"interval": 10, "model_name": "standard"},
+                3: {"interval": 5, "model_name": "precise"},
             },
         )
 

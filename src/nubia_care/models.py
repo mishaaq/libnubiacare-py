@@ -10,9 +10,9 @@ from typing import Any, Literal, TypedDict
 
 _FEATURE_PREFIX = "support_"
 _LOCATION_MODEL_NAMES = {
-    "省电模式": "Power saving",
-    "普通模式": "Standard",
-    "精准模式": "Precise",
+    "省电模式": "power_saving",
+    "普通模式": "standard",
+    "精准模式": "precise",
 }
 
 

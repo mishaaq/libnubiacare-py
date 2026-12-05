@@ -158,9 +158,9 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         )
 
         expected_modes = {
-            1: {"interval": 5, "model_name": "Precise"},
-            2: {"interval": 10, "model_name": "Standard"},
-            3: {"interval": 60, "model_name": "Power saving"},
+            1: {"interval": 5, "model_name": "precise"},
+            2: {"interval": 10, "model_name": "standard"},
+            3: {"interval": 60, "model_name": "power_saving"},
         }
         self.assertIsInstance(devices[0], NubiaDeviceEW2301)
         self.assertIsInstance(devices[1], NubiaDeviceEW2406)
