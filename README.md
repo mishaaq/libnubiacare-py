@@ -56,56 +56,81 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`NubiaAuth` owns the built-in request signing and HTTP handling, while the
-caller provides the shared `aiohttp.ClientSession` and keeps the returned
-`NubiaSession` in their persistence layer. The API provides typed device and
-location views while retaining each response in `raw_data`.
-`NubiaAPI.async_get_device()` returns a `NubiaDeviceState` containing the
-device ID, current battery level, latest location, and other device details.
-Use `NubiaDevice.id` as the identifier for device-details and firmware
-requests. `NubiaAPI.async_install_device_firmware(session, device_id)` asks a
-device to install its available firmware update; the API does not expose
-installation progress.
-`NubiaAPI.async_get_device_configuration(session, device_id)` returns a
-`NubiaDeviceConfiguration` view of current device settings, including call
-restrictions, positioning mode, focus schedule, automatic power times, and
-SMS/location/battery/sports/app permissions. Settings represented by API values
-`1` and `2` are exposed as `True` and `False`; unavailable or unrecognized
-values are `None`. The original response remains available as `raw_data`.
-`NubiaAPI.async_get_device_sport_daily(session, device_id)` returns hourly
-activity rows as `NubiaSportDaily` models. Each row exposes `day`, `hour`,
-`step`, `distance`, `calorie`, and the cumulative `total_step`,
-`total_distance`, and `total_calorie` values; the original row is available as
-`raw_data`. The request defaults to `time_zone=0` and `timezone_str="GMT"`,
-which can be overridden with keyword arguments.
-Use `NubiaAPI.async_save_device_location_refresh_mode(session, device_id, mode)` to
-change a device's positioning mode. `mode` must be `1`, `2`, or `3`; other
-integer values, booleans, and non-integers raise `ValueError`.
-Use `NubiaAPI.async_save_device_focus_schedule(session, device_id, rule)` to
-save one focus-mode schedule rule. Pass a `NubiaFocusScheduleRule` containing
-`NubiaFocusScheduleInterval` entries and a `NubiaWeekMask` for `week` (for
-example, `NubiaWeekMask("1111100")`); invalid week masks raise `ValueError`; mask starts from Monday.
-Use `rule_id` for an existing rule, `status=2` to disable the rule, or
-`delete=1` to remove it. Each interval has its own status, so an interval can
-be disabled without disabling the whole rule.
-Use `NubiaAPI.async_send_text_message(session, device_id, content)` to send a
-text message to a device and receive a `NubiaSentMessage` with `id` and `content`
-properties. Message content is limited to 64 UTF-16 code units, so emoji count
-as two.
-JSON decimal numbers are decoded as `Decimal`, so numeric latitude and
-longitude values retain their reported precision; coordinate values returned
-as strings remain strings.
+## API
+
+`NubiaAuth` owns request signing and HTTP handling. The caller provides the
+shared `aiohttp.ClientSession` and persists the returned `NubiaSession` in its
+own storage. `NubiaAPI` methods take that session and return typed views where
+the endpoint provides data. These views retain the original response in
+`raw_data`.
+
+### Authentication and setup
+
+- `NubiaAuth.async_login(login_name, password, *, mobile_type=...)` authenticates
+  an account and returns serializable `NubiaSession` tokens. Persist them with
+  `session.to_dict()` and restore them with `NubiaSession.from_dict()`.
+- `NubiaAuth.async_request(...)` sends a signed request. It is the lower-level
+  request method used by `NubiaAPI`; most callers should use the resource
+  methods below.
 
 The API host, mobile client description, and protocol keys can be supplied to
-`NubiaAuth` for compatible service variants. See the class documentation and
-type signatures for the supported options.
+`NubiaAuth` for compatible service variants. See its constructor signature for
+the supported options.
 
-`NubiaDevice` exposes device capabilities through `device.features.supports()`
-and `device.features.available_features()`. It also exposes parsed
-`battery_level`, `device_type`, `permissions`, `model`, and `model_name`
-properties; `battery_level` reads the `percent` value from the API's nested
-`battery` object and is `None` when that value is unavailable. The original API
-response remains available as `device.raw_data`.
+### Devices
+
+- `NubiaAPI.async_get_devices(session)` returns the account's related devices
+  as `NubiaDevice` objects. Use each device's `id` (the API device ID) with the
+  methods that accept `device_id`.
+- `NubiaAPI.async_get_device(session, device_id)` returns a
+  `NubiaDeviceState` with current device details, battery level, and latest
+  location. A missing device raises `NubiaDeviceNotFoundError`.
+- `NubiaAPI.async_request_last_location(session, device_id)` asks the watch to
+  report its latest location. It returns no data; retrieve the updated state
+  with `async_get_device()`.
+- `NubiaAPI.async_get_device_configuration(session, device_id)` returns a
+  `NubiaDeviceConfiguration` containing settings such as call restrictions,
+  positioning mode, focus schedule, automatic power times, and SMS/location/
+  battery/sports/app permissions. API values `1` and `2` become `True` and
+  `False`; unavailable or unrecognized values are `None`.
+- `NubiaAPI.async_save_device_location_refresh_mode(session, device_id, mode)`
+  changes positioning mode. `mode` must be integer `1`, `2`, or `3`; invalid
+  values, including booleans, raise `ValueError`.
+- `NubiaAPI.async_save_device_focus_schedule(session, device_id, rule)` saves a
+  `NubiaFocusScheduleRule`. Build it from `NubiaFocusScheduleInterval` entries
+  and a Monday-first `NubiaWeekMask` (for example,
+  `NubiaWeekMask("1111100")`). Set `rule_id` to update an existing rule,
+  `status=2` to disable it, or `delete=1` to remove it. An interval's own
+  status can disable that interval independently.
+
+`NubiaDevice` exposes capabilities through `device.features.supports(name)`
+and `device.features.available_features()`. It also provides `battery_level`,
+`device_type`, `permissions`, `model`, `model_name`, and `location_refresh_modes`;
+`battery_level` is read from the nested API `battery.percent` value. The
+original response is available as `device.raw_data`.
+
+### Firmware and activity
+
+- `NubiaAPI.async_get_device_firmware(session, device_id)` returns a
+  `NubiaFirmware` with installed and available firmware versions.
+- `NubiaAPI.async_install_device_firmware(session, device_id)` asks the device
+  to install its available update. The API does not expose installation
+  progress.
+- `NubiaAPI.async_get_device_sport_daily(session, device_id, *, time_zone=0,
+  timezone_str="GMT")` returns hourly `NubiaSportDaily` rows for the current
+  day. Rows expose `day`, `hour`, `step`, `distance`, `calorie`, and cumulative
+  `total_step`, `total_distance`, and `total_calorie` values. Override the
+  timezone arguments as needed.
+
+### Messaging
+
+- `NubiaAPI.async_send_text_message(session, device_id, content)` sends a text
+  and returns `NubiaSentMessage` with `id` and `content` properties. Content is
+  limited to 64 UTF-16 code units, so most emoji count as two; longer content
+  raises `NubiaMessageTooLongError`.
+
+JSON decimal numbers are decoded as `Decimal`, preserving reported precision.
+Coordinate values returned as strings remain strings.
 
 ## CLI
 
