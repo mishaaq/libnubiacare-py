@@ -14,9 +14,33 @@ from nubia_care import (
     NubiaDeviceState,
     NubiaWeekMask,
 )
+from nubia_care.models import _StaticDeviceFeatures
 
 
 class NubiaDeviceTests(unittest.TestCase):
+    def test_static_features_overlay_ignores_api_feature_flags(self) -> None:
+        class StaticFeatureDevice(
+            _StaticDeviceFeatures("step", "sos"),
+            NubiaDevice,
+        ):
+            pass
+
+        device = StaticFeatureDevice(
+            {
+                "imei": "device-1",
+                "support_step": 0,
+                "support_sos": False,
+                "support_wifi": 1,
+            }
+        )
+
+        self.assertIsInstance(device.features, DeviceFeatures)
+        self.assertEqual(device.features.available_features(), ("step", "sos"))
+        self.assertTrue(device.features.supports("step"))
+        self.assertTrue(device.features.supports("support_sos"))
+
+        self.assertIsNone(device.features.supports("wifi"))
+
     def test_device_models_inherit_battery_and_location_properties(self) -> None:
         raw_data = {
             "imei": "device-1",

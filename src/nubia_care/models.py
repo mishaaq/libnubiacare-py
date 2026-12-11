@@ -237,6 +237,25 @@ class NubiaDevice(DeviceImei, DeviceModel, DeviceBattery, DeviceLocation):
         return configs
 
 
+def _StaticDeviceFeatures(*feature_names: str) -> type[Any]:
+    """Return a parametrized base with a static device feature view."""
+    feature_data: dict[str, bool] = {}
+    for name in feature_names:
+        if not isinstance(name, str):
+            raise TypeError("static device feature names must be strings")
+        feature_data[name.removeprefix(_FEATURE_PREFIX)] = True
+    features = DeviceFeatures(feature_data)
+
+    class StaticDeviceFeatures:
+        __slots__ = ()
+
+        @property
+        def features(self) -> DeviceFeatures:
+            return features
+
+    return StaticDeviceFeatures
+
+
 class _ReversedLocationRefreshModes:
     """Overlay for models whose API mode enum reverses profile order."""
 
@@ -248,11 +267,49 @@ class _ReversedLocationRefreshModes:
         return {4 - mode: config for mode, config in configs.items()}
 
 
-class NubiaDeviceEW2301(_ReversedLocationRefreshModes, NubiaDevice):
+class NubiaDeviceEW2301(
+    _ReversedLocationRefreshModes,
+    _StaticDeviceFeatures(
+        "disturb",  # This device supports a "do not disturb" / "focus mode" feature.
+        "sos",  # This device supports an SOS / emergency alert feature.
+        "chat",  # This device supports a chat / messaging feature.
+        "find",  # This device supports a "find my device" feature.
+        "sms",  # This device supports an SMS / text message feature.
+        "video",  # This device supports a video call feature.
+        "step",  # This device supports a step / pedometer feature.
+        "callPhone",  # This device supports a phone call feature.
+        "whiteList",  # This device supports a whitelist / contact restriction feature.
+        "safeArea",  # This device supports a safe area / geofencing feature.
+        "appControl",  # This device supports an app control / management feature.
+        "ppFriend",  # This device supports a "pairing" / "friend" feature.
+        "hht",  # This device supports a voice chat feature.
+    ),
+    NubiaDevice,
+):
     """EW2301 device with API-aligned location refresh modes."""
 
 
-class NubiaDeviceEW2406(_ReversedLocationRefreshModes, NubiaDevice):
+class NubiaDeviceEW2406(
+    _ReversedLocationRefreshModes,
+    _StaticDeviceFeatures(
+        "disturb",  # This device supports a "do not disturb" / "focus mode" feature.
+        "sos",  # This device supports an SOS / emergency alert feature.
+        "chat",  # This device supports a chat / messaging feature.
+        "schedul",  # This device supports a schedule remainder feature.
+        "photo",  # This device supports a photo / camera feature.
+        "find",  # This device supports a "find my device" feature.
+        "sms",  # This device supports an SMS / text message feature.
+        "video",  # This device supports a video call feature.
+        "step",  # This device supports a step / pedometer feature.
+        "callPhone",  # This device supports a phone call feature.
+        "whiteList",  # This device supports a whitelist / contact restriction feature.
+        "safeArea",  # This device supports a safe area / geofencing feature.
+        "appControl",  # This device supports an app control / management feature.
+        "ppFriend",  # This device supports a "pairing" / "friend" feature.
+        "hht",  # This device supports a voice chat feature.
+    ),
+    NubiaDevice,
+):
     """EW2406 device with API-aligned location refresh modes."""
 
 
