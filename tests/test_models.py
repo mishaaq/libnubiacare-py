@@ -120,11 +120,10 @@ class NubiaDeviceTests(unittest.TestCase):
         self.assertFalse(device.features.supports("wifi"))
         self.assertEqual(device.features.available_features(), ("step", "sos"))
 
-    def test_unknown_feature_is_not_silently_normalized(self) -> None:
+    def test_unknown_feature_is_not_reported_as_supported(self) -> None:
         device = NubiaDevice({"imei": "device-1", "support_sos": 1})
 
-        with self.assertRaisesRegex(KeyError, "unknown device feature"):
-            device.features.supports("missing")
+        self.assertIsNone(device.features.supports("missing"))
 
     def test_missing_permissions_are_empty(self) -> None:
         device = NubiaDevice({"imei": "device-1"})

@@ -79,11 +79,11 @@ class DeviceFeatures:
 
     raw_data: Mapping[str, Any]
 
-    def supports(self, feature: str) -> bool:
+    def supports(self, feature: str) -> bool | None:
         """Return whether a named feature is supported by the device.
 
         Feature names may be passed with or without the API's ``support_``
-        prefix. Raises ``KeyError`` when the API did not report that feature.
+        prefix. Returns ``None`` when the API did not report that feature.
         """
         candidate = feature.removeprefix(_FEATURE_PREFIX)
         lookup = (
@@ -92,7 +92,7 @@ class DeviceFeatures:
             else f"{_FEATURE_PREFIX}{candidate}"
         )
         if lookup not in self.raw_data and candidate not in self.raw_data:
-            raise KeyError(f"unknown device feature: {feature}")
+            return None
         value = self.raw_data.get(lookup)
         if value is None:
             value = self.raw_data.get(candidate)
